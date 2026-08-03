@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Weekly — Order Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#EDF0EE; --surface:#FFF; --ink:#14171A; --muted:#6A7370; --faint:#98A09C;
+    --line:#DCE0DD; --soft:#EAEEEB;
+    --now:#B42318; --soon:#B54708; --ok:#17785A; --accent:#2C5C8A;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+  .wrap{max-width:900px;margin:0 auto;padding:26px 18px 72px}
+  header{margin-bottom:18px}
+  h1{font-size:20px;font-weight:600;letter-spacing:-.01em}
+  .today{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .tabs{display:flex;gap:4px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:8px 15px;border:1px solid var(--line);background:var(--surface);border-radius:100px;font:inherit;font-size:13.5px;color:var(--muted);cursor:pointer}
+  .tab[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tab .b{font-size:12px;opacity:.75;margin-left:5px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:7px;margin-bottom:6px}
+  .btn{font:inherit;font-size:12.5px;padding:7px 12px;border:1px solid var(--line);background:var(--surface);border-radius:5px;cursor:pointer;color:var(--ink);white-space:nowrap}
+  .btn:hover{border-color:var(--faint)}
+  .btn.p{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.q{border:none;background:none;color:var(--faint);padding:7px 8px}
+  .btn.q:hover{color:var(--ink)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .gap{color:var(--faint);font-style:italic}
+
+  /* ── dashboard ── */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-bottom:18px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:14px 16px}
+  .stat .n{font-family:"IBM Plex Mono",monospace;font-size:26px;font-weight:500;line-height:1;display:block}
+  .stat .l{font-size:12.5px;color:var(--muted);margin-top:6px;display:block;line-height:1.35}
+  .stat.alert .n{color:var(--now)} .stat.warn .n{color:var(--soon)}
+  button.stat{text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer}
+  button.stat:hover{border-color:var(--faint)}
+  button.stat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.stat .go{font-size:11.5px;color:var(--accent);margin-top:7px;display:block;opacity:0;transition:opacity .12s}
+  button.stat:hover .go,button.stat:focus-visible .go{opacity:1}
+
+  .urgent{background:#FDEDEA;border:1px solid #F0C4BC;border-left:4px solid var(--now);border-radius:7px;padding:15px 17px;margin-bottom:14px}
+  .urgent h2{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--now);margin-bottom:10px}
+  .urow{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #F3D3CC;flex-wrap:wrap}
+  .urow:first-of-type{border-top:none}
+  .uname{font-weight:500;flex:1;min-width:150px}
+  .uname small{display:block;font-weight:400;font-size:12.5px;color:#8C4A3C;margin-top:1px}
+  .btn.red{background:var(--now);border-color:var(--now);color:#fff}
+  .btn.red:hover{background:#96190F}
+
+  .line.click{cursor:pointer}
+  .line.click:hover span:first-child{color:var(--accent);text-decoration:underline}
+  .rowbtn{display:flex;justify-content:space-between;gap:12px;width:100%;padding:8px 0;border:none;border-bottom:1px solid var(--soft);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;font-size:13.5px;align-items:center}
+  .rowbtn:last-child{border-bottom:none}
+  .rowbtn:hover .nm{color:var(--accent);text-decoration:underline}
+  .rowbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .rowbtn .meta{color:var(--muted);white-space:nowrap;flex-shrink:0}
+  .rowbtn.hot .meta{color:var(--now);font-weight:500}
+
+  .filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .fchip{padding:6px 12px;border:1px solid var(--line);background:var(--surface);border-radius:100px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}
+  .fchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .fchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .sortsel{margin-left:auto;font:inherit;font-size:12.5px;padding:6px 9px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--muted)}
+  .card.flag{border-color:#F0C4BC;border-left:3px solid var(--now)}
+  .srcbar{border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:13px}
+  .srcbar.loading{background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+  .srcbar.demo{background:#FDF3E7;border:1px solid #EFD5AE;color:#7A4A12}
+  .gate{max-width:340px;margin:12vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:26px}
+  .gate h2{font-size:17px;font-weight:600;margin-bottom:5px}
+  .gate p{font-size:13px;color:var(--muted);margin-bottom:16px}
+  .gate input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;margin-bottom:9px}
+  .gate input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+  .gate button{width:100%;padding:10px;border:none;border-radius:6px;background:var(--ink);color:#fff;font:inherit;font-weight:500;cursor:pointer}
+  .gate .err{color:var(--now);font-size:13px;margin-bottom:9px}
+  .signout{position:absolute;top:26px;right:20px;font:inherit;font-size:12.5px;background:none;border:none;color:var(--faint);cursor:pointer;text-decoration:underline}
+  .wrap{position:relative}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:16px;margin-bottom:6px}
+  .panel h2{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+  .meter{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft);margin-bottom:9px}
+  .meter i{display:block}
+  .meter .r{background:var(--ok)} .meter .c{background:#E7B87A} .meter .m{background:var(--soft)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+  .legend b{color:var(--ink);font-weight:500}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+  .dot.r{background:var(--ok)} .dot.c{background:#E7B87A} .dot.m{background:#CDD4D0}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  @media (max-width:640px){.split{grid-template-columns:1fr}}
+  .line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--soft);font-size:13.5px}
+  .line:last-child{border-bottom:none}
+  .line span:last-child{color:var(--muted);white-space:nowrap;flex-shrink:0}
+  .line.hot span:last-child{color:var(--now)}
+  .bars .line{align-items:center}
+  .minibar{flex:1;height:5px;background:var(--soft);border-radius:3px;margin:0 10px;position:relative}
+  .minibar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:3px}
+
+  /* ── to do ── */
+  .adder{display:flex;gap:6px;margin-bottom:14px}
+  .adder input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font:inherit}
+  .adder input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+  .group{margin-bottom:20px}
+  .ghead{display:flex;align-items:baseline;gap:8px;margin:0 2px 8px}
+  .ghead h2{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+  .ghead .n{font-size:12px;color:var(--faint)}
+  .g0 h2{color:var(--now)} .g1 h2{color:var(--soon)} .g2 h2{color:var(--muted)} .g3 h2{color:var(--accent)}
+  .task{display:flex;gap:12px;align-items:flex-start;padding:13px 15px}
+  .task.hi{border-left:3px solid var(--now);border-radius:7px 0 0 7px}
+  .task.md{border-left:3px solid var(--soon)}
+  .task.lo{border-left:3px solid var(--line)}
+  .task.mine{border-left:3px solid var(--accent)}
+  .tick{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);background:none;cursor:pointer;flex-shrink:0;margin-top:1px;padding:0;color:transparent;font-size:11px;line-height:1}
+  .tick:hover{border-color:var(--ok);color:#BFD9CE}
+  .tick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tbody{flex:1;min-width:0}
+  .tdo{font-weight:500}
+  .twho{font-size:13px;color:var(--muted);margin-top:2px}
+  .twhy{font-size:12.5px;color:var(--faint);margin-top:3px}
+  .tact{display:flex;gap:4px;align-items:center;flex-shrink:0}
+  .clear{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:38px 20px;text-align:center}
+  .clear b{display:block;font-size:16px;font-weight:500;margin-bottom:4px}
+  .clear span{color:var(--muted);font-size:13.5px}
+  .snoozed{margin-top:6px;font-size:12.5px;color:var(--faint)}
+  .snoozed button{font:inherit;font-size:12.5px;background:none;border:none;color:var(--accent);cursor:pointer;padding:0;text-decoration:underline}
+
+  /* ── roster ── */
+  .search{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font:inherit;margin-bottom:10px}
+  .search:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+  .phead{display:flex;align-items:center;gap:13px;padding:14px 16px;cursor:pointer;width:100%;background:none;border:none;text-align:left;font:inherit;color:inherit}
+  .phead:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .caret{color:var(--faint);font-size:11px;width:11px;flex-shrink:0}
+  .pname{font-weight:500;flex:1;min-width:0}
+  .pname small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:1px}
+  .pwhere{font-size:12.5px;color:var(--muted);text-align:right;flex-shrink:0}
+  .pwhere b{display:block;color:var(--ink);font-weight:500}
+  .summary{font-size:12.5px;color:var(--muted);text-align:right;flex-shrink:0;min-width:58px}
+  .summary b{color:var(--ink);font-weight:500}
+  .list{border-top:1px solid var(--soft);padding:4px 16px 10px}
+  .item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--soft)}
+  .item:last-child{border-bottom:none}
+  .mark{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+  .mark.c{border-color:var(--soon);border-style:dashed}
+  .mark.r{border-color:var(--ok);background:var(--ok)}
+  .ilabel{flex:1;min-width:0}
+  .istate{font-size:12.5px;color:var(--faint);margin-top:1px}
+  .istate.warn{color:var(--soon)}
+  footer{margin-top:16px;font-size:12.5px;color:var(--faint)}
+  @media (max-width:620px){.task{flex-wrap:wrap}.tact{width:100%;padding-left:32px}.phead{flex-wrap:wrap}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="signout" id="signout" hidden>Sign out</button>
+  <header><h1>Order tracker</h1><div class="today" id="today"></div></header>
+  <div class="tabs">
+    <button class="tab" data-t="dash" aria-pressed="true">Dashboard</button>
+    <button class="tab" data-t="todo" aria-pressed="false">To do <span class="b mono" id="btodo"></span></button>
+    <button class="tab" data-t="trials" aria-pressed="false">Trials <span class="b mono" id="btrials"></span></button>
+    <button class="tab" data-t="all" aria-pressed="false">Everyone <span class="b mono" id="ball"></span></button>
+  </div>
+  <div id="srcbar"></div>
+  <div id="main"></div>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DOCS=["Google Photos","Mission Map","Mission Call","Farewell Talk","Homecoming Talk"];
+const COVERS=["Not Started","Created","Sent for Feedback","In Revisions","Finalized"];
+const DAY=864e5, STALL=14, NOW=new Date();
+
+const TRIAL_WEEKS=6;   // sample is built from 6 formatted emails
+const COLD=[7,14,21];  // follow-up points after a sample goes out
+
+const DEMO=[
+ {plan:"trial",name:"Sophie Barlow",title:"Sister",mEmail:"sophie.barlow@missionary.org",fName:"Dana Barlow",fEmail:"danabarlow@gmail.com",mission:"Peru Lima North",dep:"2026-06-17",signup:"2026-05-20",emails:6,sampleSent:null,converted:false,cover:"Not Started",docs:{},since:{}},
+ {plan:"trial",name:"Tyler Brecken",title:"Elder",mEmail:"tyler.brecken@missionary.org",fName:"Rhonda Brecken",fEmail:"rbrecken@yahoo.com",mission:"Texas Fort Worth",dep:"2026-06-24",signup:"2026-06-01",emails:6,sampleSent:"2026-07-05",converted:false,cover:"Not Started",docs:{},since:{}},
+ {plan:"trial",name:"Nora Whitfield",title:"Sister",mEmail:"nora.whitfield@missionary.org",fName:"Beth Whitfield",fEmail:"bethw@gmail.com",mission:"Italy Milan",dep:"2026-09-02",signup:"2026-07-28",emails:0,sampleSent:null,converted:false,cover:"Not Started",docs:{},since:{}},
+ {plan:"trial",name:"Caleb Ruiz",title:"Elder",mEmail:"caleb.ruiz@missionary.org",fName:"Marta Ruiz",fEmail:"martaruiz@gmail.com",mission:"Philippines Cebu",dep:"2026-06-03",signup:"2026-05-11",emails:3,sampleSent:null,converted:false,cover:"Not Started",docs:{},since:{},lastEmail:24},
+ {name:"Eliza Morgan",title:"Sister",mEmail:"eliza.morgan@missionary.org",fName:"Julie Morgan",fEmail:"jjmorganfarms7@gmail.com",mission:"Ecuador Guayaquil West",dep:"2025-01-08",cover:"In Revisions",
+  docs:{"Google Photos":"Received","Mission Map":"Contacted","Mission Call":"Received","Homecoming Talk":"Missing","Farewell Talk":"Received"},since:{"Mission Map":19}},
+ {name:"Keira Hathcock",title:"Sister",mEmail:"keira.hathcock@missionary.org",fName:"Miriam Hathcock",fEmail:"miriamhathcock@gmail.com",mission:"Maryland Baltimore",dep:"2026-06-03",cover:"Created",
+  docs:{"Google Photos":"Received","Mission Map":"Received","Mission Call":"Received","Homecoming Talk":"Missing","Farewell Talk":"Contacted"},since:{"Farewell Talk":16}},
+ {name:"Maren Ellertson",title:"Sister",mEmail:"maren.ellertson@missionary.org",fName:"Jessie Ellertson",fEmail:"justjessie@gmail.com",mission:"Australia Adelaide",dep:"2026-06-10",cover:"Not Started",
+  docs:{"Google Photos":"Contacted","Mission Map":"Missing","Mission Call":"Received","Homecoming Talk":"Missing","Farewell Talk":"Missing"},since:{"Google Photos":21}},
+ {name:"River Johnson",title:"",mEmail:"johnson.river@missionary.org",fName:"Amy Johnson",fEmail:"amesjey@gmail.com",mission:"Santos, Brazil",dep:"2026-06-10",cover:"Not Started",
+  docs:{"Google Photos":"Received","Mission Map":"Missing","Mission Call":"Contacted","Homecoming Talk":"Missing","Farewell Talk":"Received"},since:{"Mission Call":5}},
+ {name:"Makayla Smith",title:"Sister",mEmail:"makayla.smith@missionary.org",fName:"Teralyn Smith",fEmail:"tkismith@msn.com",mission:"Argentina Buenos Aires North",dep:"2026-07-01",cover:"Not Started",
+  docs:{"Google Photos":"Missing","Mission Map":"Missing","Mission Call":"Received","Homecoming Talk":"Missing","Farewell Talk":"Contacted"},since:{"Farewell Talk":9}},
+ {name:"George Wright",title:"Elder",mEmail:"SURPISE",fName:"Marie Wright",fEmail:"mariefreedom@gmail.com",mission:"Chile Santiago West",dep:"2026-07-15",cover:"Not Started",
+  docs:{"Google Photos":"Missing","Mission Map":"Missing","Mission Call":"Contacted","Homecoming Talk":"Missing","Farewell Talk":"Missing"},since:{"Mission Call":12}},
+ {name:"Charlotte Stanger",title:"Sister",mEmail:"charlotte.stanger@missionary.org",fName:"Susan Stagner",fEmail:"",mission:"Fukako, Japan",dep:"",cover:"Not Started",docs:{},since:{}},
+ {name:"Annie Feinauer",title:"",mEmail:"",fName:"",fEmail:"",mission:"",dep:"",cover:"Not Started",docs:{},since:{}},
+ {name:"Lily Hooper",title:"",mEmail:"",fName:"",fEmail:"",mission:"",dep:"",cover:"Not Started",docs:{},since:{}}
+];
+
+let MINE=[{id:"m1",text:"Order more shipping boxes",done:false}];
+let DATA=[], source="loading", loadError="";
+let doneKeys={}, snoozed={}, tab="dash", q="", open=null, seq=2;
+let filter="all", sortBy="return";
+
+const email=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s||"");
+const first=n=>(n||"").split(" ")[0];
+// Mid-sentence forms. "Google Photos" stays capitalised; the rest read as plain nouns.
+const INLINE={"Google Photos":"Google Photos","Mission Map":"mission map","Mission Call":"mission call","Farewell Talk":"farewell talk","Homecoming Talk":"homecoming talk"};
+const low=s=>INLINE[s]||s.toLowerCase();
+const fmt=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+function derive(r,i){
+  const d={...r,i,plan:r.plan||"paid",docs:{...r.docs},since:{...r.since}};
+  d.trial=d.plan==="trial";
+  DOCS.forEach(k=>{ if(!d.docs[k]) d.docs[k]="Missing"; });
+  d.gaps=[];
+  if(!r.dep) d.gaps.push("departure date");
+  if(!r.title) d.gaps.push("Elder or Sister");
+  if(!email(r.mEmail)) d.gaps.push("missionary email");
+  if(!email(r.fEmail)) d.gaps.push("family email");
+  d.total=r.title==="Elder"?104:78;
+  if(r.dep){
+    const dep=new Date(r.dep+"T00:00:00");
+    d.dep=dep; d.days=Math.floor((NOW-dep)/DAY); d.week=Math.floor(d.days/7)+1;
+    d.ret=r.retOverride?new Date(r.retOverride+"T00:00:00"):new Date(dep.getTime()+(r.title==="Elder"?728:546)*DAY);
+    d.retDays=Math.floor((d.ret-NOW)/DAY);
+    d.returned=d.retDays<0; d.pre=d.days<0;
+    d.recapWeek=Math.floor(d.week/6)*6;
+    d.recapDue=!d.returned&&!d.pre&&d.recapWeek>=6&&(d.week-d.recapWeek)<=1;
+  }
+  d.stalled=Object.entries(d.since).filter(([k,n])=>d.docs[k]==="Contacted"&&n>=STALL).map(([k,n])=>({k,n}));
+  d.notAsked=DOCS.filter(k=>d.docs[k]==="Missing");
+  d.got=DOCS.filter(k=>d.docs[k]==="Received").length;
+  d.overdue=d.returned&&d.cover!=="Finalized";
+
+  if(d.trial){
+    d.emails=r.emails||0;
+    d.sampleDue=d.emails>=TRIAL_WEEKS&&!r.sampleSent;
+    d.waiting=!!r.dep&&d.pre;                       // signed up before the missionary leaves
+    if(r.sampleSent){
+      d.sentDays=Math.floor((NOW-new Date(r.sampleSent+"T00:00:00"))/DAY);
+      d.coldStage=COLD.filter(x=>d.sentDays>=x).pop()||null;
+      d.cold=!r.converted&&d.coldStage!==null;
+    }
+    d.quiet=!d.waiting&&d.emails>0&&d.emails<TRIAL_WEEKS&&(r.lastEmail||0)>=21;
+    d.stage=r.converted?"Converted":r.sampleSent?"Sample delivered"
+           :d.emails>=TRIAL_WEEKS?"Ready to build"
+           :d.waiting?"Waiting on departure":`Collecting (${d.emails} of ${TRIAL_WEEKS})`;
+  }
+  return d;
+}
+const all=()=>DATA.map(derive);
+
+function autoTasks(){
+  const t=[];
+  const add=o=>{ if(!doneKeys[o.id] && !(snoozed[o.id]>Date.now())) t.push(o); };
+  all().forEach(r=>{
+    if(r.trial){
+      if(r.sampleDue) add({id:`${r.i}:sample`,p:0,do:`Build and send ${first(r.name)}'s free sample`,
+        who:`${r.fName} · ${r.fEmail}`,why:`All ${TRIAL_WEEKS} emails are in. This is the conversion moment.`});
+      if(r.cold) add({id:`${r.i}:cold:${r.coldStage}`,p:1,do:`Follow up with ${r.fName} about the sample`,
+        who:`${r.name} · ${r.mission}`,why:`Sample went out ${r.sentDays} days ago, no order yet.`});
+      if(r.quiet) add({id:`${r.i}:quiet`,p:1,do:`Check in — ${first(r.name)}'s emails have stopped`,
+        who:`${r.fName} · ${r.fEmail}`,why:`${r.emails} of ${TRIAL_WEEKS} in, nothing for ${r.lastEmail} days.`});
+      return;                                   // trials skip the paid-order chase entirely
+    }
+    if(r.overdue) add({id:`${r.i}:book`,p:0,do:`Finish ${first(r.name)}'s book`,who:`${r.name} · ${r.mission}`,
+      why:`Home ${-r.retDays} days. Cover is ${low(r.cover)}.`});
+    if(r.returned) r.notAsked.forEach(k=>add({id:`${r.i}:ask:${k}`,p:0,do:`Ask for ${first(r.name)}'s ${low(k)}`,
+      who:`${r.fName} · ${r.fEmail||"no email on file"}`,why:"Book can't be finished without it.",
+      r,k,to:"Contacted",label:"Mark as asked"}));
+    r.stalled.forEach(s=>add({id:`${r.i}:chase:${s.k}`,p:1,do:`Follow up on ${first(r.name)}'s ${low(s.k)}`,
+      who:`${r.fName} · ${r.fEmail||"no email on file"}`,why:`Asked ${s.n} days ago, nothing back yet.`,
+      r,k:s.k,to:"Received",label:"Mark received"}));
+    if(r.recapDue) add({id:`${r.i}:recap:${r.recapWeek}`,p:1,do:`Send the week ${r.recapWeek} transfer recap`,
+      who:`${r.name} · ${r.mission}`,why:`Now in week ${r.week} of ${r.total}.`});
+    if(r.gaps.length) add({id:`${r.i}:gaps`,p:2,do:`Add ${first(r.name)||"this order"}'s ${r.gaps[0]}`,
+      who:r.name||"Unnamed order",why:r.mEmail==="SURPISE"?`The email field currently reads "SURPISE".`
+        :r.gaps.length>1?`Also missing: ${r.gaps.slice(1).join(", ")}.`:"Needed before dates and reminders work."});
+    if(!r.returned&&r.dep&&r.notAsked.length>=3) add({id:`${r.i}:start`,p:2,do:`Start collecting for ${first(r.name)}`,
+      who:`${r.fName} · ${r.fEmail||"no email on file"}`,why:`Haven't asked for ${r.notAsked.length} of the 5 items yet.`});
+  });
+  return t.sort((a,b)=>a.p-b.p);
+}
+const openMine=()=>MINE.filter(m=>!m.done&&!(snoozed[m.id]>Date.now()));
+const todoCount=()=>autoTasks().length+openMine().length;
+const snoozeCount=()=>Object.values(snoozed).filter(t=>t>Date.now()).length;
+
+/* ───────── dashboard ───────── */
+function renderDash(){
+  const a=all().filter(r=>!r.trial);
+  const tr=all().filter(r=>r.trial);
+  const serving=a.filter(r=>r.week&&!r.returned&&!r.pre);
+  const unfinished=a.filter(r=>r.overdue);
+  const incomplete=a.filter(r=>r.gaps.length);
+  const stalls=a.reduce((s,r)=>s+r.stalled.length,0);
+
+  let R=0,C=0,M=0;
+  a.forEach(r=>DOCS.forEach(k=>{const s=r.docs[k];s==="Received"?R++:s==="Contacted"?C++:M++;}));
+  const T=R+C+M;
+
+  const upcoming=a.filter(r=>r.dep&&!r.returned)
+    .map(r=>({i:r.i,n:r.name,d:r.pre?r.dep:r.ret,lab:r.pre?"departs":"home",days:r.pre?-r.days:r.retDays}))
+    .sort((x,y)=>x.days-y.days).slice(0,5);
+
+  const covers=COVERS.map(c=>({c,n:a.filter(r=>r.cover===c).length}));
+  const maxC=Math.max(1,...covers.map(x=>x.n));
+
+  // A missionary home without a finished book outranks everything else on this screen.
+  const banner=unfinished.length?`<div class="urgent"><h2>Home and still waiting on their book</h2>
+    ${unfinished.map(r=>`<div class="urow">
+      <span class="uname">${r.name}<small>Home ${-r.retDays} days · cover ${low(r.cover)} · ${r.got} of 5 items collected</small></span>
+      <button class="btn red" data-goperson="${r.i}">Open ${first(r.name)}</button></div>`).join("")}</div>`:"";
+
+  return banner+`
+  <div class="stats">
+    <button class="stat" data-go="serving"><span class="n">${serving.length}</span><span class="l">Serving right now</span><span class="go">See them &rarr;</span></button>
+    <button class="stat ${unfinished.length?"alert":""}" data-go="home"><span class="n">${unfinished.length}</span><span class="l">Home, book not finished</span><span class="go">See them &rarr;</span></button>
+    <button class="stat ${stalls?"warn":""}" data-go="todo"><span class="n">${stalls}</span><span class="l">Asked for, no reply in ${STALL}+ days</span><span class="go">Go to to-do &rarr;</span></button>
+    <button class="stat ${tr.filter(r=>r.sampleDue).length?"alert":""}" data-go="trials"><span class="n">${tr.filter(r=>r.sampleDue).length}</span><span class="l">Free samples due to build</span><span class="go">See trials &rarr;</span></button>
+    <button class="stat ${incomplete.length?"warn":""}" data-go="gaps"><span class="n">${incomplete.length}</span><span class="l">Records missing details</span><span class="go">See them &rarr;</span></button>
+  </div>
+
+  <div class="panel">
+    <h2>Everything we collect</h2>
+    <div class="meter"><i class="r" style="width:${R/T*100}%"></i><i class="c" style="width:${C/T*100}%"></i><i class="m" style="width:${M/T*100}%"></i></div>
+    <div class="legend">
+      <span><span class="dot r"></span><b>${R}</b> received</span>
+      <span><span class="dot c"></span><b>${C}</b> asked for</span>
+      <span><span class="dot m"></span><b>${M}</b> not asked yet</span>
+      <span style="margin-left:auto">${T} items across ${a.length} orders</span>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="panel">
+      <h2>Coming up</h2>
+      ${upcoming.length?upcoming.map(u=>`<button class="rowbtn ${u.days<=60?"hot":""}" data-goperson="${u.i}">
+        <span class="nm">${u.n} <span style="color:var(--faint);font-weight:400">${u.lab}</span></span>
+        <span class="meta">${fmt(new Date(u.d))} · ${u.days}d</span></button>`).join("")
+        :'<div class="gap">Nothing scheduled.</div>'}
+    </div>
+    <div class="panel bars">
+      <h2>Book covers</h2>
+      ${covers.map(x=>`<button class="rowbtn" data-gocover="${x.c}">
+        <span class="nm" style="min-width:96px">${x.c}</span>
+        <span class="minibar"><i style="width:${x.n/maxC*100}%"></i></span>
+        <span class="meta mono">${x.n}</span></button>`).join("")}
+    </div>
+  </div>`;
+}
+
+/* ───────── to do ───────── */
+function renderTodo(){
+  const t=autoTasks(), mine=openMine(), sn=snoozeCount();
+  const G=[{k:0,t:"Do this now",cls:"hi"},{k:1,t:"This week",cls:"md"},{k:2,t:"When you get a minute",cls:"lo"}];
+  let out=`<div class="adder">
+      <input id="newTask" placeholder="Add your own to-do" aria-label="Add your own to-do" />
+      <button class="btn p" id="addBtn">Add</button></div>`;
+
+  if(!t.length&&!mine.length){
+    out+=`<div class="clear"><b>All clear</b><span>Nothing needs chasing today.</span></div>`;
+  } else {
+    out+=G.map(g=>{
+      const items=t.filter(x=>x.p===g.k);
+      if(!items.length) return "";
+      return `<div class="group"><div class="ghead g${g.k}"><h2>${g.t}</h2><span class="n mono">${items.length}</span></div>
+        ${items.map(x=>`<div class="card"><div class="task ${g.cls}">
+          <button class="tick" data-tick="${x.id}" aria-label="Tick off: ${x.do}">&#10003;</button>
+          <div class="tbody"><div class="tdo">${x.do}</div><div class="twho">${x.who}</div><div class="twhy">${x.why}</div></div>
+          <div class="tact">
+            ${x.k?`<button class="btn p" data-i="${x.r.i}" data-k="${x.k}" data-to="${x.to}">${x.label}</button>`:""}
+            <button class="btn q" data-snooze="${x.id}" title="Hide for a week">Snooze</button>
+          </div></div></div>`).join("")}</div>`;
+    }).join("");
+
+    if(mine.length) out+=`<div class="group"><div class="ghead g3"><h2>Mine</h2><span class="n mono">${mine.length}</span></div>
+      ${mine.map(m=>`<div class="card"><div class="task mine">
+        <button class="tick" data-tickmine="${m.id}" aria-label="Tick off: ${m.text}">&#10003;</button>
+        <div class="tbody"><div class="tdo">${m.text}</div></div>
+        <div class="tact"><button class="btn q" data-snooze="${m.id}" title="Hide for a week">Snooze</button>
+        <button class="btn q" data-del="${m.id}" aria-label="Delete">&#10005;</button></div></div></div>`).join("")}</div>`;
+  }
+  if(sn) out+=`<div class="snoozed">${sn} snoozed · <button id="unsnooze">bring back</button></div>`;
+  return out;
+}
+
+/* ───────── roster ───────── */
+function checklist(r){
+  return `<div class="list">${DOCS.map(k=>{
+    const s=r.docs[k], n=r.since[k];
+    const mark=s==="Received"?'<span class="mark r">&#10003;</span>':s==="Contacted"?'<span class="mark c"></span>':'<span class="mark"></span>';
+    const st=s==="Received"?'<div class="istate">Received</div>'
+      :s==="Contacted"?`<div class="istate${n>=STALL?" warn":""}">Asked ${n} day${n===1?"":"s"} ago${n>=STALL?" — chase it":""}</div>`
+      :'<div class="istate">Not asked yet</div>';
+    const b=s==="Received"?`<button class="btn" data-i="${r.i}" data-k="${k}" data-to="Missing">Undo</button>`
+      :s==="Contacted"?`<button class="btn p" data-i="${r.i}" data-k="${k}" data-to="Received">Mark received</button>`
+      :`<button class="btn" data-i="${r.i}" data-k="${k}" data-to="Contacted">Mark as asked</button>`;
+    return `<div class="item">${mark}<div class="ilabel">${k}${st}</div>${b}</div>`;
+  }).join("")}</div>`;
+}
+
+const FILTERS=[
+  {id:"all",   label:"All"},
+  {id:"home",  label:"Home",           t:r=>r.returned},
+  {id:"serving",label:"Serving",       t:r=>r.week&&!r.returned&&!r.pre},
+  {id:"gaps",  label:"Missing details",t:r=>r.gaps.length>0}
+];
+
+// Ranked by how close their return is to today. Already home comes first,
+// most recent homecoming at the top; then whoever is due home soonest.
+function byReturn(a,b){
+  if(a.overdue!==b.overdue) return a.overdue?-1:1;
+  const A=a.ret?a.retDays:null, B=b.ret?b.retDays:null;
+  if(A===null) return 1;
+  if(B===null) return -1;
+  if(A<0&&B<0) return B-A;
+  if(A<0) return -1;
+  if(B<0) return 1;
+  return A-B;
+}
+
+function renderAll(){
+  let list=all().filter(r=>!r.trial);
+  const f=FILTERS.find(x=>x.id===filter);
+  let coverFilter=null;
+  if(filter.startsWith("cover:")){ coverFilter=filter.slice(6); list=list.filter(r=>r.cover===coverFilter); }
+  else if(f&&f.t) list=list.filter(f.t);
+  if(q){const t=q.toLowerCase();list=list.filter(r=>[r.name,r.fName,r.mission].join(" ").toLowerCase().includes(t));}
+
+  list.sort(sortBy==="name"?(a,b)=>a.name.localeCompare(b.name)
+          :sortBy==="collected"?(a,b)=>a.got-b.got
+          :byReturn);
+
+  const chips=FILTERS.map(x=>`<button class="fchip" data-f="${x.id}" aria-pressed="${filter===x.id}">${x.label}</button>`).join("")
+    +(coverFilter?`<button class="fchip" aria-pressed="true" data-f="all">Cover: ${coverFilter} &#10005;</button>`:"");
+
+  const body=list.length?list.map(r=>{
+    let w;
+    if(!r.dep) w=`<span class="gap">No departure date</span>`;
+    else if(r.returned) w=`<b>Home</b>${-r.retDays} days ago`;
+    else if(r.pre) w=`<b>Departs</b>in ${-r.days} days`;
+    else w=`<b>Week ${r.week} of ${r.total}</b>home in ${r.retDays} days`;
+    const o=open===r.i;
+    return `<div class="card ${r.overdue?"flag":""}" id="p${r.i}"><button class="phead" data-open="${r.i}" aria-expanded="${o}">
+      <span class="caret">${o?"&#9662;":"&#9656;"}</span>
+      <span class="pname">${r.name}<small>${r.fName||"—"}${r.mission?" · "+r.mission:""}</small></span>
+      <span class="pwhere">${w}</span>
+      <span class="summary"><b>${r.got} of 5</b><br>collected</span></button>${o?checklist(r):""}</div>`;
+  }).join(""):`<div class="clear"><b>Nobody here</b><span>Try another filter or clear the search.</span></div>`;
+
+  return `<div class="filters">${chips}
+      <select class="sortsel" id="sortsel" aria-label="Sort by">
+        <option value="return" ${sortBy==="return"?"selected":""}>Closest to coming home</option>
+        <option value="name" ${sortBy==="name"?"selected":""}>Name A–Z</option>
+        <option value="collected" ${sortBy==="collected"?"selected":""}>Least collected first</option>
+      </select></div>
+    <input class="search" id="q" type="search" placeholder="Search name, family or mission" value="${q}" aria-label="Search"/>${body}`;
+}
+
+const STAGES=["Waiting on departure","Collecting","Ready to build","Sample delivered","Converted"];
+function renderTrials(){
+  const t=all().filter(r=>r.trial);
+  if(!t.length) return `<div class="clear"><b>No trials yet</b><span>Sign-ups will appear here.</span></div>`;
+  const rank=r=>r.sampleDue?0:r.cold?1:r.quiet?2:3;
+  t.sort((a,b)=>rank(a)-rank(b));
+  return `<div class="panel"><h2>Where the trials are</h2>
+    ${STAGES.map(st=>{
+      const n=t.filter(r=>r.stage.split(" (")[0]===st).length;
+      return `<div class="line"><span>${st}</span><span class="mono">${n}</span></div>`;
+    }).join("")}</div>`
+  + t.map(r=>{
+    const pct=Math.min(100,(r.emails/TRIAL_WEEKS)*100);
+    let note;
+    if(r.sampleDue) note=`<span style="color:var(--now);font-weight:500">Sample due now</span>`;
+    else if(r.cold) note=`<span style="color:var(--soon)">Sent ${r.sentDays} days ago, not converted</span>`;
+    else if(r.quiet) note=`<span style="color:var(--soon)">Quiet for ${r.lastEmail} days</span>`;
+    else if(r.waiting) note=`Missionary leaves in ${-r.days} days`;
+    else note=`${r.emails} of ${TRIAL_WEEKS} emails in`;
+    return `<div class="card ${r.sampleDue?"flag":""}"><div class="phead" style="cursor:default">
+      <span class="pname">${r.name}<small>${r.fName} · ${r.mission}</small></span>
+      <span class="pwhere"><b>${r.stage.split(" (")[0]}</b>${note}</span>
+      <span class="summary"><b>${r.emails}/${TRIAL_WEEKS}</b><br>emails</span></div>
+      <div style="padding:0 16px 14px"><div class="minibar" style="margin:0"><i style="width:${pct}%"></i></div></div></div>`;
+  }).join("");
+}
+
+function render(){
+  document.getElementById("btrials").textContent=all().filter(r=>r.trial).length;
+  document.getElementById("btodo").textContent=todoCount();
+  document.getElementById("ball").textContent=DATA.length;
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tab));
+  document.getElementById("main").innerHTML=tab==="dash"?renderDash():tab==="todo"?renderTodo():tab==="trials"?renderTrials():renderAll();
+  document.getElementById("foot").textContent=tab==="dash"?"Numbers update as you work through the to-do list."
+    :tab==="todo"?"Ticking off hides a task. Snoozing hides it for a week."
+    :tab==="trials"?`A sample is built from ${TRIAL_WEEKS} emails, however long that takes.`
+    :"Sorted by who is closest to coming home. Click a name to see what's been collected.";
+  wire();
+}
+
+function wire(){
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
+  document.querySelectorAll("[data-to]").forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const r=DATA[+b.dataset.i],k=b.dataset.k,to=b.dataset.to;
+    r.docs[k]=to; r.since=r.since||{};
+    if(to==="Contacted") r.since[k]=0; else delete r.since[k];
+    save(r,{[docProp(k)]:to,[docProp(k)+"_at"]:to==="Contacted"?new Date().toISOString().slice(0,10):""});
+    render();
+  });
+  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.open; open=open===i?null:i; render();
+  });
+  document.querySelectorAll("[data-tick]").forEach(b=>b.onclick=()=>{doneKeys[b.dataset.tick]=1;render();});
+  document.querySelectorAll("[data-tickmine]").forEach(b=>b.onclick=()=>{
+    const m=MINE.find(x=>x.id===b.dataset.tickmine); if(m) m.done=true; render();
+  });
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    MINE=MINE.filter(x=>x.id!==b.dataset.del); render();
+  });
+  document.querySelectorAll("[data-snooze]").forEach(b=>b.onclick=()=>{
+    snoozed[b.dataset.snooze]=Date.now()+7*DAY; render();
+  });
+  const un=document.getElementById("unsnooze");
+  if(un) un.onclick=()=>{snoozed={};render();};
+  const add=document.getElementById("addBtn"), inp=document.getElementById("newTask");
+  if(add){
+    const go=()=>{const v=inp.value.trim(); if(!v)return; MINE.push({id:"m"+(++seq),text:v,done:false}); inp.value=""; render(); document.getElementById("newTask").focus();};
+    add.onclick=go;
+    inp.onkeydown=e=>{if(e.key==="Enter")go();};
+  }
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;render();});
+  const ss=document.getElementById("sortsel");
+  if(ss) ss.onchange=()=>{sortBy=ss.value;render();};
+
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
+    const g=b.dataset.go;
+    if(g==="todo"||g==="trials"){ tab=g; } else { tab="all"; filter=g; }
+    render(); window.scrollTo({top:0,behavior:"smooth"});
+  });
+  document.querySelectorAll("[data-gocover]").forEach(b=>b.onclick=()=>{
+    tab="all"; filter="cover:"+b.dataset.gocover; render(); window.scrollTo({top:0,behavior:"smooth"});
+  });
+  document.querySelectorAll("[data-goperson]").forEach(b=>b.onclick=()=>{
+    tab="all"; filter="all"; q=""; open=+b.dataset.goperson; render();
+    const el=document.getElementById("p"+open);
+    if(el) el.scrollIntoView({block:"center",behavior:"smooth"});
+  });
+
+  const s=document.getElementById("q");
+  if(s) s.oninput=e=>{q=e.target.value;render();const n=document.getElementById("q");n.focus();n.setSelectionRange(n.value.length,n.value.length);};
+}
+
+document.getElementById("today").textContent=NOW.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+
+/* ── live data ─────────────────────────────────────────────
+   Reads /api/orders, which talks to Klaviyo server-side.
+   If that isn't wired up yet, falls back to sample data and says so. */
+function banner(){
+  const el=document.getElementById("srcbar");
+  if(source==="live"){ el.innerHTML=""; return; }
+  const msg = source==="loading" ? "Loading orders from Klaviyo&hellip;"
+    : `<b>Showing sample data.</b> ${loadError||"Couldn't reach Klaviyo."} Set KLAVIYO_API_KEY and the list IDs in Netlify, then reload.`;
+  el.innerHTML=`<div class="srcbar ${source}">${msg}</div>`;
+}
+
+/* The password is checked on the server. Without a valid session cookie the
+   API returns nothing, so there is no customer data in the page to expose. */
+function showGate(msg){
+  document.querySelector(".tabs").hidden=true;
+  document.getElementById("srcbar").innerHTML="";
+  document.getElementById("foot").textContent="";
+  document.getElementById("main").innerHTML=`<div class="gate">
+      <h2>Order tracker</h2><p>Enter the shared password to continue.</p>
+      ${msg?`<div class="err">${msg}</div>`:""}
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"/>
+      <button id="go">Sign in</button></div>`;
+  const pw=document.getElementById("pw"), go=document.getElementById("go");
+  pw.focus();
+  const submit=async()=>{
+    go.disabled=true; go.textContent="Checking\u2026";
+    try{
+      const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({password:pw.value})});
+      const j=await r.json();
+      if(j.ok){ boot(); return; }
+      showGate(j.error||"Wrong password");
+    }catch(e){ showGate("Couldn't reach the server."); }
+  };
+  go.onclick=submit;
+  pw.onkeydown=e=>{ if(e.key==="Enter") submit(); };
+}
+
+async function boot(){
+  document.querySelector(".tabs").hidden=false;
+  banner(); render();
+  try{
+    const res=await fetch("/api/orders");
+    const j=await res.json();
+    if(res.status===401||j.needsLogin){ showGate(""); return; }
+    if(!j.ok) throw new Error(j.error||"unknown error");
+    if(!j.orders.length) throw new Error("Klaviyo returned no profiles on those lists.");
+    DATA=j.orders; source="live";
+    document.getElementById("signout").hidden=false;
+  }catch(e){
+    DATA=DEMO.map(d=>({...d})); source="demo"; loadError=e.message;
+  }
+  banner(); render();
+}
+
+document.getElementById("signout").onclick=async()=>{
+  await fetch("/api/logout",{method:"POST"});
+  location.reload();
+};
+
+/* Persist one change back onto the Klaviyo profile. */
+async function save(r,changes){
+  if(source!=="live"||!r.id) return;          // demo mode: nothing to save to
+  try{
+    const res=await fetch("/api/update",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({id:r.id,changes})});
+    const j=await res.json();
+    if(!j.ok) console.error("Save failed:",j.error);
+  }catch(e){ console.error("Save failed:",e.message); }
+}
+
+const docProp=d=>"wk_doc_"+d.toLowerCase().replace(/ /g,"_");
+
+boot();
+</script>
+</body>
+</html>
